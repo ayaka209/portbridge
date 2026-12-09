@@ -1,12 +1,20 @@
-portbridge is MIT licensed (see LICENSE). It bundles or links the following third-party components.
+portbridge
+Copyright (c) 2026 ayaka209
 
-1. Tailscale (tailscale.com/tsnet), BSD 3-Clause License.
-   Source: https://github.com/tailscale/tailscale
+portbridge is licensed under the MIT License (see LICENSE).
 
-2. ZeroTier SDK (libzt), fetched and built by scripts/build-libzt.sh at a pinned commit.
-   Source: https://github.com/zerotier/libzt
-   License: Business Source License 1.1. The Change Date for the pinned version is 2026-01-01,
-   after which the Change License, Apache License 2.0, applies. The full license text is
-   included in the libzt source tree and copied to third_party/libzt/LICENSE.txt at build time.
-   Redistributing a binary that links libzt must follow the license terms that apply to that
-   version. Verify this before any commercial distribution.
+portbridge links the following third-party components. Full license texts are in the LICENSES/ directory.
+
+- ZeroTier SDK (libzt) and ZeroTier One core, Copyright ZeroTier, Inc.
+  Source: https://github.com/zerotier/libzt, pinned at commit a707ea6ae0910efdc1125d04758c411e2e9ea4f9.
+  Built unmodified by scripts/build-libzt.sh.
+  Upstream license: Business Source License 1.1 (LICENSES/libzt-BSL-1.1.txt, LICENSES/ZeroTierOne-BSL-1.1.txt).
+  The libzt Change Date is 2026-01-01 and the ZeroTier One 1.4.4 Change Date is 2025-01-01.
+  Both dates have passed, so these components are used under the Apache License 2.0 (LICENSES/Apache-2.0.txt).
+  The name ZeroTier is used only to identify the SDK; this project is not endorsed by ZeroTier, Inc.
+- Tailscale tsnet, Copyright Tailscale Inc & contributors, BSD 3-Clause (LICENSES/tailscale-BSD-3-Clause.txt).
+- lwip, Copyright Swedish Institute of Computer Science, BSD 3-Clause (LICENSES/lwip-BSD-3-Clause.txt).
+- MiniUPnPc, Copyright Thomas BERNARD, BSD 3-Clause (LICENSES/miniupnpc-BSD-3-Clause.txt).
+- libnatpmp (LICENSES/libnatpmp-LICENSE.txt).
+- concurrentqueue, Copyright Cameron Desrochers, BSD 2-Clause (LICENSES/concurrentqueue-BSD-2-Clause.md).
+- Other components listed in LICENSES/libzt-THIRDPARTY.txt, including LZ4 (BSD 2-Clause).

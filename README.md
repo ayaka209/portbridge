@@ -74,4 +74,6 @@ State for each network is kept under `-state`. To move the program to another ma
 
 ## License
 
-MIT. See [LICENSE](LICENSE) and [NOTICE](NOTICE) for third-party components, including the libzt license terms.
+portbridge is MIT licensed. See [LICENSE](LICENSE).
+
+Third-party components keep their own licenses. [NOTICE](NOTICE) lists them, and full texts are in [LICENSES](LICENSES/). The ZeroTier SDK (libzt) is under the Business Source License 1.1 upstream. Its Change Date has passed, so it is used under the Apache License 2.0.
