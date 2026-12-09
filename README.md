@@ -41,3 +41,11 @@ To move it to another machine, copy the binary and the `tsnet-state/` folder tog
 - `-hostname`: machine name in the tailnet, default `tsnet-portable`
 - `-state`: state directory, default `tsnet-state/` next to the binary
 - `TS_AUTHKEY` env var: auth key for the first join
+
+## Windows 7 build (win7 branch)
+
+Go 1.21 and later do not run on Windows 7. This branch pins tailscale v1.46.0 and builds with Go 1.20.14:
+
+```sh
+GOTOOLCHAIN=go1.20.14 GOOS=windows GOARCH=amd64 CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o tsnet-portable-win7-amd64.exe .
+```
