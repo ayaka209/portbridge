@@ -1,4 +1,4 @@
-module tsnet-portable
+module github.com/ayaka209/portbridge
 
 go 1.27.4
 

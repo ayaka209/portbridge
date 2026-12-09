@@ -2,28 +2,24 @@ package main
 
 import (
 	"context"
+	"errors"
 	"flag"
 	"fmt"
-	"io"
 	"log"
-	"net"
 	"os"
 	"os/signal"
 	"path/filepath"
 	"strings"
-	"time"
-
-	"tailscale.com/tsnet"
 )
 
-type forwards []string
+type repeated []string
 
-func (f *forwards) String() string {
-	return strings.Join(*f, ",")
+func (r *repeated) String() string {
+	return strings.Join(*r, ",")
 }
 
-func (f *forwards) Set(value string) error {
-	*f = append(*f, value)
+func (r *repeated) Set(value string) error {
+	*r = append(*r, value)
 	return nil
 }
 
@@ -32,82 +28,56 @@ func main() {
 	if err != nil {
 		log.Fatal(err)
 	}
-	defaultState := filepath.Join(filepath.Dir(exe), "tsnet-state")
+	defaultState := filepath.Join(filepath.Dir(exe), "portbridge-state")
 
-	hostname := flag.String("hostname", "tsnet-portable", "machine name shown in the tailnet")
+	hostname := flag.String("hostname", "portbridge", "machine name shown in the tailnet")
 	stateDir := flag.String("state", defaultState, "state directory, kept next to the binary by default")
-	var fwds forwards
-	flag.Var(&fwds, "forward", "tailnet port to local target, e.g. 80=127.0.0.1:3000 (repeatable)")
+	var tsValues repeated
+	flag.Var(&tsValues, "ts-forward", "tailnet port to local target, e.g. 80=127.0.0.1:3000 (repeatable)")
+	ztNetwork := flag.String("zt-network", "", "ZeroTier network ID, 16 hex digits")
+	var ztValues repeated
+	flag.Var(&ztValues, "zt-forward", "ZeroTier port to local target, e.g. 80=127.0.0.1:3000 (repeatable)")
 	flag.Parse()
 
-	if len(fwds) == 0 {
-		log.Fatal("at least one -forward is required, e.g. -forward 80=127.0.0.1:3000")
+	tsSpecs, err := parseForwards(tsValues)
+	if err != nil {
+		log.Fatal(err)
+	}
+	ztSpecs, err := parseForwards(ztValues)
+	if err != nil {
+		log.Fatal(err)
+	}
+	if len(tsSpecs) == 0 && len(ztSpecs) == 0 {
+		log.Fatal(errors.New("nothing to do: give -ts-forward and/or -zt-network with -zt-forward"))
+	}
+	var ztID uint64
+	if *ztNetwork != "" {
+		ztID, err = parseZeroTierNetwork(*ztNetwork)
+		if err != nil {
+			log.Fatal(err)
+		}
+	}
+	if len(ztSpecs) > 0 && *ztNetwork == "" {
+		log.Fatal(errors.New("-zt-forward needs -zt-network"))
+	}
+	if *ztNetwork != "" && len(ztSpecs) == 0 {
+		log.Fatal(errors.New("-zt-network needs at least one -zt-forward"))
 	}
 
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt)
 	defer stop()
 
-	srv := &tsnet.Server{
-		Hostname: *hostname,
-		Dir:      *stateDir,
-		AuthKey:  os.Getenv("TS_AUTHKEY"),
-	}
-	defer srv.Close()
-
-	upCtx, cancel := context.WithTimeout(ctx, 5*time.Minute)
-	defer cancel()
-	if _, err := srv.Up(upCtx); err != nil {
-		log.Fatalf("join tailnet: %v", err)
-	}
-
-	ip4, ip6 := srv.TailscaleIPs()
-	fmt.Printf("joined tailnet as %s: %s %s\n", *hostname, ip4, ip6)
-
-	for _, spec := range fwds {
-		port, target, ok := strings.Cut(spec, "=")
-		if !ok || port == "" || target == "" {
-			log.Fatalf("invalid -forward %q, want PORT=HOST:PORT", spec)
+	if len(tsSpecs) > 0 {
+		if err := startTailnet(ctx, *stateDir, *hostname, tsSpecs); err != nil {
+			log.Fatal(err)
 		}
-		ln, err := srv.Listen("tcp", ":"+port)
-		if err != nil {
-			log.Fatalf("listen on tailnet port %s: %v", port, err)
+	}
+	if len(ztSpecs) > 0 {
+		if err := startZeroTier(*stateDir, ztID, ztSpecs); err != nil {
+			log.Fatal(err)
 		}
-		fmt.Printf("forwarding tailnet %s:%s -> %s\n", ip4, port, target)
-		go serve(ln, target)
 	}
 
 	<-ctx.Done()
 	fmt.Println("shutting down")
-}
-
-func serve(ln net.Listener, target string) {
-	defer ln.Close()
-	for {
-		conn, err := ln.Accept()
-		if err != nil {
-			return
-		}
-		go handle(conn, target)
-	}
-}
-
-func handle(conn net.Conn, target string) {
-	defer conn.Close()
-	upstream, err := net.Dial("tcp", target)
-	if err != nil {
-		log.Printf("dial %s: %v", target, err)
-		return
-	}
-	defer upstream.Close()
-
-	done := make(chan struct{}, 2)
-	go func() {
-		io.Copy(upstream, conn)
-		done <- struct{}{}
-	}()
-	go func() {
-		io.Copy(conn, upstream)
-		done <- struct{}{}
-	}()
-	<-done
 }

@@ -1,3 +1,7 @@
 *.exe
+portbridge
+portbridge-state/
 tsnet-portable
 tsnet-state/
+third_party/
+dist/
